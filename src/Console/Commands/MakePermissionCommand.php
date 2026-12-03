@@ -2,8 +2,8 @@
 
 namespace Codesuab\Permission\Console\Commands;
 
-use Illuminate\Console\Command;
 use Codesuab\Permission\Models\Permission;
+use Illuminate\Console\Command;
 
 class MakePermissionCommand extends Command
 {
@@ -12,14 +12,16 @@ class MakePermissionCommand extends Command
 
     public function handle(): int
     {
+        $permissionModel = config('permission.models.permission', Permission::class);
+
         foreach ($this->argument('resources') as $resource) {
             $permissions = $this->option('crud')
-                ? Permission::crud($resource)
+                ? $permissionModel::crud($resource)
                 : [$resource];
 
             foreach ($permissions as $permission) {
-                Permission::ensure($permission);
-                $this->line("✓ $permission");
+                $created = $permissionModel::ensure($permission);
+                $this->line("✓ {$created->slug}");
             }
         }
 

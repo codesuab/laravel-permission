@@ -2,9 +2,9 @@
 
 namespace Codesuab\Permission\Console\Commands;
 
-use Illuminate\Console\Command;
 use Codesuab\Permission\Models\Permission;
 use Codesuab\Permission\Models\Role;
+use Illuminate\Console\Command;
 
 class SeedCommand extends Command
 {
@@ -13,9 +13,12 @@ class SeedCommand extends Command
 
     public function handle(): int
     {
-        Permission::ensure('*');
+        $permissionModel = config('permission.models.permission', Permission::class);
+        $roleModel = config('permission.models.role', Role::class);
 
-        $role = Role::createRole(
+        $permissionModel::ensure('*');
+
+        $role = $roleModel::createRole(
             config('permission.super_admin.role', 'super-admin')
         );
 

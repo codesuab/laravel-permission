@@ -2,9 +2,9 @@
 
 namespace Codesuab\Permission\Console\Commands;
 
+use Codesuab\Permission\Models\Permission;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Route;
-use Codesuab\Permission\Models\Permission;
 
 class SyncRoutesCommand extends Command
 {
@@ -13,6 +13,8 @@ class SyncRoutesCommand extends Command
 
     public function handle(): int
     {
+        $permissionModel = config('permission.models.permission', Permission::class);
+
         $map = [
             'index' => 'view',
             'show' => 'view',
@@ -23,16 +25,18 @@ class SyncRoutesCommand extends Command
             'destroy' => 'delete',
         ];
 
+        $synced = [];
+
         foreach (Route::getRoutes() as $route) {
             $method = strtolower($route->getActionMethod());
 
-            if (!isset($map[$method])) {
+            if (! isset($map[$method])) {
                 continue;
             }
 
             $action = $route->getActionName();
 
-            if (!str_contains($action, '@')) {
+            if (! str_contains($action, '@')) {
                 continue;
             }
 
@@ -40,16 +44,25 @@ class SyncRoutesCommand extends Command
 
             $short = str($controller)->afterLast('\\')->beforeLast('Controller')->toString();
 
-            if (!$short) {
+            if (! $short) {
                 continue;
             }
 
             $resource = str($short)->kebab()->toString();
             $permission = "$resource.{$map[$method]}";
 
-            Permission::ensure($permission);
+            if (isset($synced[$permission])) {
+                continue;
+            }
+
+            $permissionModel::ensure($permission);
+            $synced[$permission] = true;
 
             $this->line("✓ $permission");
+        }
+
+        if ($synced === []) {
+            $this->info('No resource controller permissions found.');
         }
 
         return self::SUCCESS;
